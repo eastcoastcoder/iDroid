@@ -38,7 +38,9 @@ final class PhoneDisplay {
         this.fillTall = fillTall;
         // Keep Auto's width tied to the physical panel. Only the tall-screen extension
         // uses the room left by MainActivity.aboveNavigationBar, down to the stock aspect.
-        usableHeight = phoneAspect(shortSide, longSide, fillTall) && navigation > 0 && navigation < longSide
+        // Immersive still subtracts that inset when the panel is taller than 22.5:9, then
+        // the ceiling is applied to the usable ratio.
+        usableHeight = navigationRoom(shortSide, longSide, navigation, fillTall)
                 ? longSide - navigation : longSide;
         this.quality = quality == AUTO || quality == 2 ? quality : 3;
         scale = this.quality == AUTO ? (saving ? 2 : 3) : this.quality;
@@ -91,14 +93,19 @@ final class PhoneDisplay {
         return best;
     }
 
-    private static boolean phoneAspect(int shortSide, int longSide) {
-        return phoneAspect(shortSide, longSide, false);
-    }
-
     private static boolean phoneAspect(int shortSide, int longSide, boolean fillTall) {
         if (shortSide <= 0 || longSide <= 0) return false;
         float ratio = (float) longSide / shortSide;
         return ratio >= 844f / 390 && ratio <= (fillTall ? TALL_MAX : 21f / 9);
+    }
+
+    /** The gesture bar sits in a phone-shaped panel whose layout can use the space above it.
+     * Immersive includes a panel above {@link #TALL_MAX}; the ceiling is applied after the inset. */
+    private static boolean navigationRoom(int shortSide, int longSide, int navigation, boolean fillTall) {
+        if (shortSide <= 0 || navigation <= 0 || navigation >= longSide) return false;
+        float ratio = (float) longSide / shortSide;
+        if (ratio < 844f / 390) return false;
+        return fillTall || ratio <= 21f / 9;
     }
 
     String spec() { return mode() + "@" + scale; }
@@ -211,9 +218,9 @@ final class PhoneDisplay {
         if (shortSide > 0 && usableHeight > 0 && width <= shortSide && height <= usableHeight) {
             return AutoFit.FITS;
         }
-        if (phoneAspect(shortSide, longSide) && points == WIDTHS[0]) {
-            return AutoFit.MIN_WIDTH;
-        }
+        // phoneAspect above already applied the Immersive ceiling, so the smallest width on a
+        // narrow panel between 21:9 and 22.5:9 is still the smallest-width case.
+        if (points == WIDTHS[0]) return AutoFit.MIN_WIDTH;
         return AutoFit.FALLBACK;
     }
     String mode() { return width + "x" + height; }

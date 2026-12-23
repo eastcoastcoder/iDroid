@@ -114,6 +114,15 @@ public final class PhoneDisplayTest {
         PhoneDisplay razrClamp = new PhoneDisplay(390, 3, false, 1000, 3000, 0, true);
         if (!razrClamp.spec().equals("1170x2928@3"))
             throw new AssertionError("Razr clamp " + razrClamp.spec());
+        // 720 x 1760 is inside 22.5:9 and above 21:9. At 3× no supported width fits.
+        PhoneDisplay narrowOn = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 720, 1760, 0, true);
+        if (narrowOn.points != 320 || !narrowOn.spec().equals("960x2346@3")
+                || narrowOn.autoFit() != PhoneDisplay.AutoFit.MIN_WIDTH)
+            throw new AssertionError("narrow immersive " + narrowOn.spec() + " " + narrowOn.autoFit());
+        PhoneDisplay narrowOff = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 720, 1760);
+        if (narrowOff.points != 390 || !narrowOff.standard()
+                || narrowOff.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
+            throw new AssertionError("narrow immersive off " + narrowOff.spec() + " " + narrowOff.autoFit());
         PhoneDisplay razrAutoOn = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1224, 2992, 0, true);
         if (razrAutoOn.points != 390 || !razrAutoOn.spec().equals("1170x2862@3")
                 || razrAutoOn.autoFit() != PhoneDisplay.AutoFit.FITS)
@@ -234,5 +243,14 @@ public final class PhoneDisplayTest {
             if (!new PhoneDisplay(390, 3, false, 1080, height, 100).standard())
                 throw new AssertionError("non-phone aspect " + height);
         }
+        // 1080 x 2800 is above 22.5:9. A 200 px bar leaves 1080 x 2600, under the ceiling,
+        // so Immersive must size to that usable ratio instead of the full-panel clamp.
+        PhoneDisplay above = new PhoneDisplay(390, 3, false, 1080, 2800, 200, true);
+        if (!above.spec().equals("1170x2814@3"))
+            throw new AssertionError("immersive nav before ceiling " + above.spec());
+        if (!new PhoneDisplay(390, 3, false, 1080, 2800, 0, true).spec().equals("1170x2928@3"))
+            throw new AssertionError("immersive ceiling without a bar");
+        if (!new PhoneDisplay(390, 3, false, 1080, 2800, 200).standard())
+            throw new AssertionError("nav ignored above 21:9 without Immersive");
     }
 }
