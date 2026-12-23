@@ -86,6 +86,29 @@ public final class PhoneDisplayTest {
         if (hdAuto3x.points != 320 || hdAuto3x.scale != 3 || !hdAuto3x.spec().equals("960x2136@3")
                 || hdAuto3x.nativeFit() || hdAuto3x.autoFit() != PhoneDisplay.AutoFit.MIN_WIDTH)
             throw new AssertionError(hdAuto3x.spec());
+        PhoneDisplay razrOff = new PhoneDisplay(390, 3, false, 1224, 2992);
+        if (!razrOff.spec().equals("1170x2532@3"))
+            throw new AssertionError("Razr toggle off " + razrOff.spec());
+        PhoneDisplay razrOn = new PhoneDisplay(390, 3, false, 1224, 2992, 0, true);
+        if (!razrOn.spec().equals("1170x2862@3"))
+            throw new AssertionError("Razr toggle on " + razrOn.spec());
+        if (!razrOn.effective(java.util.Arrays.asList("--phone-display", razrOn.spec()))
+                .spec().equals(razrOn.spec()))
+            throw new AssertionError("Razr override " + razrOn.spec());
+        PhoneDisplay razr2x = new PhoneDisplay(390, 2, false, 1224, 2992, 0, true);
+        if (!razr2x.spec().equals("780x1908@2"))
+            throw new AssertionError("Razr 2x " + razr2x.spec());
+        PhoneDisplay razrClamp = new PhoneDisplay(390, 3, false, 1000, 3000, 0, true);
+        if (!razrClamp.spec().equals("1170x2928@3"))
+            throw new AssertionError("Razr clamp " + razrClamp.spec());
+        PhoneDisplay razrAutoOn = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1224, 2992, 0, true);
+        if (razrAutoOn.points != 390 || !razrAutoOn.spec().equals("1170x2862@3")
+                || razrAutoOn.autoFit() != PhoneDisplay.AutoFit.FITS)
+            throw new AssertionError("Razr Auto on " + razrAutoOn.spec());
+        PhoneDisplay razrAutoOff = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1224, 2992);
+        if (!razrAutoOff.spec().equals("1170x2532@3")
+                || razrAutoOff.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
+            throw new AssertionError("Razr Auto off " + razrAutoOff.spec());
         // Auto width + Auto quality: 3x normally (360 pt on 1080p), 2x under Battery Saver (390 pt).
         PhoneDisplay autoBothNormal = new PhoneDisplay(PhoneDisplay.AUTO, PhoneDisplay.AUTO, false, 1080, 2340);
         if (autoBothNormal.quality != PhoneDisplay.AUTO || !autoBothNormal.spec().equals("1080x2340@3")
